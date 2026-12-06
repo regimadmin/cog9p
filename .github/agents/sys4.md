@@ -1,3 +1,8 @@
+---
+name: sys4
+description: System 4 deterministic state transition model (12-step cycle) using CogTaskFlow.
+---
+
 # System 4 Deterministic State Transition Model
 
 ## Overview

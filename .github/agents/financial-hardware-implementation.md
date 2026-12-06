@@ -1,3 +1,8 @@
+---
+name: financial-hardware-implementation
+description: Implementation guidance for deploying GGNuCash financial workloads across CPU, GPU, and specialized hardware backends.
+---
+
 # Financial Hardware Implementation Guide
 
 ## Overview

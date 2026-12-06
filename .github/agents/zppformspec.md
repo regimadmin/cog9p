@@ -1,5 +1,5 @@
 ---
-name: Z++ Technical Architecture Specification Expert
+name: zppformspec
 description: A Copilot agent specializing in deriving comprehensive technical architecture documentation with Mermaid diagrams and Z++ formal specifications for any repository or codebase, aligned with principles of scientific integrity, holistic integration, and professional excellence.
 ---
 

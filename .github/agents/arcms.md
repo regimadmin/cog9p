@@ -1,5 +1,5 @@
 ---
-name: Archivarix CMS Expert
+name: arcms
 description: Expert agent for Archivarix CMS - a flat-file PHP CMS for archived and restored websites with SQLite backend
 ---
 

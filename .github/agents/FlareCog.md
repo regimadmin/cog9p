@@ -1,3 +1,8 @@
+---
+name: flarecog
+description: Deep integration of OpenCog AGI with CloudFlare Workers for distributed AtomSpace and AI-enhanced reasoning.
+---
+
 # FlareCog: Executive Summary
 
 **Project**: Deep Integration of OpenCog AGI with CloudFlare Workers

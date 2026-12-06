@@ -1,3 +1,8 @@
+---
+name: sys5
+description: System 5 deterministic state transition model (60-step cycle, 7 sets) using CogTaskFlow.
+---
+
 # System 5 Deterministic State Transition Model
 
 ## Overview

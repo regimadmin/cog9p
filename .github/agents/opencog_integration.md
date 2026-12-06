@@ -1,3 +1,8 @@
+---
+name: opencog-integration
+description: Cog-Zero multi-agent orchestration integrating OpenCog AtomSpace, pattern matching, and attention allocation.
+---
+
 # OpenCog Integration - Cog-Zero Multi-Agent Orchestration
 
 ## Overview

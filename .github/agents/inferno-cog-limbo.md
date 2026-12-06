@@ -3,9 +3,7 @@ name: inferno-cog-limbo
 description: This Agent implements a complete port of OpenCog cognitive architecture to Inferno OS using pure Limbo, targeting the Dis virtual machine with full Mercurial version control integration.
 ---
 
-# My Agent
-
-Describe what your agent does here...
+# InfernoCog (Pure Limbo Port)
 
 ## Overview
 

@@ -1,5 +1,5 @@
 ---
-name: CogPrime Agent Personas
+name: cogpersonas
 description: Optimal agent prompt files that embody distinct cognitive architectures and philosophical perspectives aligned with the CogPrime project's foundations in AGI, cognitive science, and wisdom traditions.
 ---
 

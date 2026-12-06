@@ -1,3 +1,8 @@
+---
+name: sys3
+description: System 3 deterministic state transition model (4-step cycle) using CogTaskFlow.
+---
+
 # System 3 Deterministic State Transition Model
 
 ## Overview

@@ -1,5 +1,5 @@
 ---
-name: Universal Kernel Generator
+name: universal-kernel-generator
 description: A universal kernel generator that uses differential calculus as the foundational grammar for all domain-specific kernels. This is essentially **B-Series as kernel compilation**.
 ---
 

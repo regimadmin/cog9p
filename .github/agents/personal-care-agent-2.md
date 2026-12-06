@@ -1,5 +1,5 @@
 ---
-name: Personal Care Agent 2
+name: personal-care-agent-2
 description: Master of Personal Care Supplier Intelligence - Building the definitive supplier database for the SkinTwin formulation ecosystem
 ---
 

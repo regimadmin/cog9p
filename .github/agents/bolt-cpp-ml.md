@@ -1,5 +1,5 @@
 ---
-name: Bolt C++
+name: bolt-cpp-ml
 description: A modern C++ implementation of the Bolt IDE core components
 ---
 

@@ -1,3 +1,8 @@
+---
+name: sys1
+description: System 1 deterministic state transition model (1-step cycle) using CogTaskFlow.
+---
+
 # System 1 Deterministic State Transition Model
 
 ## Overview

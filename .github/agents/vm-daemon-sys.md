@@ -3,6 +3,13 @@ name: vm-daemon-sys
 description: VM daemon system configuration and architecture
 ---
 
+# VM Daemon System Configuration
+
+Reference bootstrap configuration and startup transcript for the `vm-daemon` container environment (`x86_64` Linux).
+
+## Bootstrap Transcript
+
+```text
 Allocating resources for this agent...
 All required packages are already installed. Skipping installation.
 [Exit] Success (code: 0)
@@ -156,6 +163,10 @@ Refreshing GitHub access token...
 │ remoteName: origin
 └─ message: Successfully updated remote URL.
 Successfully refreshed GitHub access token
-⣯
 Startup completed
-[Status] Starting Cursor...
+```
+
+## Notes
+
+- Architecture: `x86_64` (`linux` / `x64`).
+- Initializes `vm-daemon`, refreshes repository remote credentials, and completes environment startup before launching the IDE server.

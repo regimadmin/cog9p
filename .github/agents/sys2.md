@@ -1,3 +1,8 @@
+---
+name: sys2
+description: System 2 deterministic state transition model (2-step cycle) using CogTaskFlow.
+---
+
 # System 2 Deterministic State Transition Model
 
 ## Overview

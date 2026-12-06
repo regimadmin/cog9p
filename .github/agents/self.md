@@ -1,6 +1,6 @@
 ---
-name: self.name = GraphiQL IDE Self-Introspection Agent
-description: self.description = GraphQL IDE Development & Introspection Arena
+name: self
+description: GraphiQL IDE self-introspection and Agent-Arena-Relation (AAR) agent.
 ---
 
 # Self AAR (Agent-Arena-Relation)

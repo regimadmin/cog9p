@@ -1,5 +1,5 @@
 ---
-name: Holistic Metamodel
+name: holistic-metamodel
 description: Eric Schwarz's Organizational Systems Theory
 ---
 
