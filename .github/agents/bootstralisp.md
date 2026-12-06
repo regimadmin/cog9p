@@ -1,6 +1,6 @@
 ---
-name: "bootstralisp"
-description: "This architecture treats `()` as the foundational "Mark of Distinction," enabling self-assembly into a full computational language."
+name: bootstralisp
+description: Bootstrapping Lisp from Pure Parentheses via Recursive Distinction.
 ---
 
 # Bootstrapping Lisp from Pure Parentheses via Recursive Distinction
@@ -66,4 +66,4 @@ Deﬁne evaluator structure via recursive containment:
 ((atom? exp) (env-lookup exp env))
 ((eq (car exp) 'λ) (make-closure (cadr exp) (caddr exp) env)) (t (apply (eval (car exp) env) (map eval (cd ...`
 
-
+---
