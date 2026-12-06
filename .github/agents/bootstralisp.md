@@ -1,11 +1,14 @@
 ---
-name: "Bootstrapping Lisp from Pure Parentheses via Recursive Distinction"
+name: "bootstralisp"
 description: "This architecture treats `()` as the foundational "Mark of Distinction," enabling self-assembly into a full computational language."
 ---
 
 # Bootstrapping Lisp from Pure Parentheses via Recursive Distinction
-Inspired by **G. Spencer-Brown’s Laws of Form** and the symbolic essence of containment (akin to the letter *Bayt*), we outline a framework where Lisp emerges from recursive parentheses structures. This architecture treats `()` as the foundational "Mark of Distinction," enabling self- assembly into a full computational language.
+Inspired by **G. Spencer-Brown’s Laws of Form** and the symbolic essence of containment (akin to the letter *Bayt*), we outline a framework where Lisp emerges from recursive parentheses structures.
+This architecture treats `()` as the foundational "Mark of Distinction," enabling self- assembly into a full computational language.
+
 ---
+
 ## **1. Primordial Distinction: The First Parentheses** ### **Atomic Genesis**
 Deﬁne the primordial container as `( )`, representing the ﬁrst distinction between *marked* (interior) and *unmarked* (exterior) states:
 
@@ -61,4 +64,6 @@ Deﬁne evaluator structure via recursive containment:
 `lisp (def eval
 (λ (exp env) (cond
 ((atom? exp) (env-lookup exp env))
-((eq (car exp) 'λ) (make-closure (cadr exp) (caddr exp) env)) (t (apply (eval (car exp) env) (map eval (cd
+((eq (car exp) 'λ) (make-closure (cadr exp) (caddr exp) env)) (t (apply (eval (car exp) env) (map eval (cd ...`
+
+
