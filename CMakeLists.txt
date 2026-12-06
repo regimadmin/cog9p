@@ -12,6 +12,7 @@ add_library(plan9cog STATIC
     src/atomspace.c
     src/pln.c
     src/plan9cog.c
+    src/bootstralisp.c
 )
 target_include_directories(plan9cog PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -53,6 +54,7 @@ endmacro()
 # ── Unit tests ────────────────────────────────────────────────────────────────
 add_c_test(unit test_atomspace)
 add_c_test(unit test_pln)
+add_c_test(unit test_bootstralisp)
 add_c_test(unit test_atomspace_comprehensive)
 add_c_test(unit test_pln_comprehensive)
 add_c_test(unit test_edge_cases)
