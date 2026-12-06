@@ -407,12 +407,21 @@ long		lcycles(void);
 void		cogvminit(void);
 CogProc*	cogproccreate(Proc*);
 void		cogprocfree(CogProc*);
+CogProc*	cogvmfindproc(Proc*);
 int		cogvmrun(CogProc*);
 int		cogvmstep(CogProc*);
 CogProc*	cogschedule(void);
 void		cogallocate(CogProc*, short, short);
 void		cogdecay(float);
 void		cogvmstats(ulong*, ulong*, int*);
+CogProc*	cogfork(CogProc*);
+int		cogmerge(CogProc*, CogProc*);
+void		cogintegrate(Proc*);
+int		cogvmthink(int, int, int, void*);
+int		cogvmwait(void);
+int		cogvminfer(int, ulong*, int);
+int		cogvmfocus(ulong);
+int		cogvmspread(ulong, short);
 
 /* Cognitive Process Management */
 void		cogprocinit(void);

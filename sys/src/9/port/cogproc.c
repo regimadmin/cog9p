@@ -15,25 +15,10 @@
 #include	"fns.h"
 #include	"../port/error.h"
 
-/* Cognitive Process Extensions */
-typedef struct CogProcExt CogProcExt;
-struct CogProcExt {
-	ulong	atomid;		/* Process's primary atom ID */
-	short	sti;		/* Process short-term importance */
-	short	lti;		/* Process long-term importance */
-	ulong	inferences;	/* Inferences performed */
-	ulong	cogcycles;	/* Cognitive cycles executed */
-	int	cogstate;	/* Cognitive state */
-	Lock;
-};
-
-enum {
-	CogIdle = 0,
-	CogThinking,
-	CogReasoning,
-	CogLearning,
-	CogWaiting,
-};
+/*
+ * CogProcExt and cognitive process state enums (CogIdle..CogWaiting) are
+ * defined canonically in portdat.h (included via dat.h).
+ */
 
 /* Associate cognitive extension with process */
 static CogProcExt**	cogprocs;
@@ -73,9 +58,12 @@ cogprocalloc(void)
 	ce->atomid = 0;
 	ce->sti = 0;
 	ce->lti = 0;
+	ce->vlti = 0;
 	ce->inferences = 0;
+	ce->patterns = 0;
 	ce->cogcycles = 0;
 	ce->cogstate = CogIdle;
+	ce->cogpri = 0;
 
 	cogprocs[ncogprocs++] = ce;
 	unlock(&cogproclock);
@@ -85,7 +73,7 @@ cogprocalloc(void)
 
 /* Free cognitive extension */
 void
-cogprocfree(CogProcExt *ce)
+cogprocextfree(CogProcExt *ce)
 {
 	int i;
 
@@ -118,7 +106,7 @@ cogpriority(CogProcExt *ce)
 	pri = ce->sti;
 	if(ce->cogstate == CogThinking)
 		pri += 10;
-	else if(ce->cogstate == CogReasoning)
+	else if(ce->cogstate == CogInferring)
 		pri += 20;
 	unlock(ce);
 	
@@ -168,7 +156,7 @@ coginfer(CogProcExt *ce)
 		return;
 
 	lock(ce);
-	ce->cogstate = CogReasoning;
+	ce->cogstate = CogInferring;
 	ce->inferences++;
 	ce->cogcycles++;
 	unlock(ce);

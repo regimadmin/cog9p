@@ -62,11 +62,6 @@ syscogthink(ulong *arg)
 	arg2 = arg[2];
 	data = (void*)arg[3];
 
-	/* Reserved for future operation-specific handling */
-	USED(arg1);
-	USED(arg2);
-	USED(data);
-
 	/* Get cognitive extension for current process */
 	ce = up->cogext;
 	if(ce == nil)
@@ -155,6 +150,9 @@ syscogthink(ulong *arg)
 		error("unknown cognitive operation");
 	}
 
+	/* Dispatch to CogVM when a cognitive VM process is attached */
+	cogvmthink(op, arg1, arg2, data);
+
 	return 0;
 }
 
@@ -219,15 +217,12 @@ syscoginfer(ulong *arg)
 	int rule;
 	ulong *atoms;
 	int natoms;
+	int nresults;
 	CogProcExt *ce;
 
 	rule = arg[0];
 	atoms = (ulong*)arg[1];
 	natoms = arg[2];
-
-	USED(rule);
-	USED(atoms);
-	USED(natoms);
 
 	/* Get cognitive extension for current process */
 	ce = up->cogext;
@@ -236,6 +231,13 @@ syscoginfer(ulong *arg)
 
 	/* Perform inference */
 	coginfer(ce);
+
+	if(atoms != nil && natoms > 0 && natoms <= MAXINFERATOMS) {
+		validaddr((ulong)atoms, natoms * sizeof(ulong), 0);
+		nresults = cogvminfer(rule, atoms, natoms);
+		if(nresults >= 0)
+			return nresults;
+	}
 
 	return 1;	/* One inference performed */
 }
@@ -274,6 +276,9 @@ syscogfocus(ulong *arg)
 		ce->sti = 32767;
 	unlock(ce);
 
+	/* Propagate attentional focus to kernel AtomSpace when present */
+	cogvmfocus(atomid);
+
 	return 0;
 }
 
@@ -300,8 +305,6 @@ syscogspread(ulong *arg)
 	atomid = arg[0];
 	amount = (short)arg[1];
 
-	USED(atomid);
-
 	/* Get cognitive extension for current process */
 	ce = up->cogext;
 	if(ce == nil)
@@ -312,6 +315,9 @@ syscogspread(ulong *arg)
 
 	/* Count as cognitive cycle */
 	cogthink(ce);
+
+	/* Spread activation in kernel AtomSpace when atom exists */
+	cogvmspread(atomid, amount);
 
 	return 1;	/* Simplified: one atom affected */
 }

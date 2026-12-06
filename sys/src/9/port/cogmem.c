@@ -17,28 +17,10 @@
 #include	"fns.h"
 #include	"../port/error.h"
 
-/* Cognitive Memory Block */
-typedef struct CogMemBlock CogMemBlock;
-struct CogMemBlock {
-	void	*addr;		/* Memory address */
-	ulong	size;		/* Block size */
-	short	sti;		/* Importance for retention */
-	short	lti;		/* Long-term value */
-	int	type;		/* Memory type */
-	ulong	lastaccess;	/* Last access time */
-	CogMemBlock *next;	/* Next in list */
-	Lock;
-};
-
-/* Memory types */
-enum {
-	MemAtom = 1,		/* AtomSpace atom */
-	MemLink,		/* AtomSpace link */
-	MemPattern,		/* Pattern memory */
-	MemInference,		/* Inference result */
-	MemAttention,		/* Attention allocation */
-	MemGeneral,		/* General cognitive memory */
-};
+/*
+ * CogMemBlock and cognitive memory type enums (CogMemGeneral..CogMemInference)
+ * are defined canonically in portdat.h (included via dat.h).
+ */
 
 /* Cognitive Memory Pool */
 typedef struct CogMemPool CogMemPool;
@@ -104,6 +86,7 @@ cogalloc(ulong size, int type, short sti, short lti)
 	block->size = size;
 	block->sti = sti;
 	block->lti = lti;
+	block->importance = sti;
 	block->type = type;
 	block->lastaccess = m->ticks;
 	block->next = cogmempool.blocks;
@@ -278,28 +261,28 @@ cogmemfind(int type)
 void*
 cogallocatom(ulong size, short sti)
 {
-	return cogalloc(size, MemAtom, sti, sti/2);
+	return cogalloc(size, CogMemAtom, sti, sti/2);
 }
 
 /* Allocate link memory */
 void*
 cogalloclink(ulong size, short sti)
 {
-	return cogalloc(size, MemLink, sti, sti/2);
+	return cogalloc(size, CogMemLink, sti, sti/2);
 }
 
 /* Allocate pattern memory */
 void*
 cogallocpattern(ulong size)
 {
-	return cogalloc(size, MemPattern, 50, 100);
+	return cogalloc(size, CogMemPattern, 50, 100);
 }
 
 /* Allocate inference result memory */
 void*
 cogallocinfer(ulong size)
 {
-	return cogalloc(size, MemInference, 100, 20);
+	return cogalloc(size, CogMemInference, 100, 20);
 }
 
 /* Promote memory importance */

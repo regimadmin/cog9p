@@ -54,6 +54,8 @@ typedef int    Devgen(Chan*, char*, Dirtab*, int, int, Dir*);
 /* Cognitive kernel extensions */
 typedef struct CogProcExt CogProcExt;
 typedef struct CogMemBlock CogMemBlock;
+typedef struct CogInstr CogInstr;
+typedef struct CogProgram CogProgram;
 typedef struct CogProc CogProc;
 typedef struct CogAtom CogAtom;
 typedef struct CogAtomSpace CogAtomSpace;
@@ -800,6 +802,7 @@ struct Proc
 	 *  Cognitive kernel extensions
 	 */
 	CogProcExt	*cogext;	/* Cognitive process extension */
+	CogProc		*cogproc;	/* Cognitive VM process state */
 	ulong		atomid;		/* Process's atom ID in kernel AtomSpace */
 
 	/*
@@ -1087,24 +1090,54 @@ struct CogProcExt
 struct CogMemBlock
 {
 	ulong	id;		/* Block identifier */
+	void	*addr;		/* Allocated memory address */
 	int	type;		/* Memory type (CogMemGeneral, etc.) */
 	ulong	size;		/* Block size */
 	short	importance;	/* Importance for GC */
+	short	sti;		/* Short-term importance for retention */
+	short	lti;		/* Long-term importance value */
+	ulong	lastaccess;	/* Last access tick */
 	CogMemBlock *next;	/* Free list link */
 	Lock;			/* Block lock */
+};
+
+/* Cognitive VM instruction */
+struct CogInstr
+{
+	int	op;		/* Operation code */
+	int	arg1;		/* Argument 1 */
+	int	arg2;		/* Argument 2 */
+	int	arg3;		/* Argument 3 */
+	void	*data;		/* Operation data */
+};
+
+/* Cognitive VM program */
+struct CogProgram
+{
+	CogInstr	*instrs;	/* Instructions */
+	int		ninstr;		/* Number of instructions */
+	int		pc;		/* Program counter */
+	Lock;
 };
 
 /* Cognitive VM process state */
 struct CogProc
 {
+	int		cogpid;		/* Cognitive process ID */
 	Proc	*proc;		/* Associated kernel process */
 	CogProcExt *ext;	/* Cognitive extension */
+	CogProgram	*program;	/* Current cognitive program */
+	int		*regs;		/* Cognitive registers */
+	int		nregs;		/* Number of registers */
 	int	pc;		/* Cognitive program counter */
 	ulong	*code;		/* Cognitive bytecode */
 	int	codelen;	/* Code length */
 	ulong	*stack;		/* Cognitive stack */
 	int	sp;		/* Stack pointer */
 	int	stacksize;	/* Stack size */
+	short		sti;		/* Process STI budget */
+	short		lti;		/* Process LTI budget */
+	ulong		cycles;		/* Cycles executed */
 	int	state;		/* VM state */
 	Lock;			/* VM lock */
 };

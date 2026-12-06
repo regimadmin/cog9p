@@ -421,64 +421,56 @@ else
     log_fail "$SYSCALL_H: COGSPREAD syscall number missing"
 fi
 
-if grep -q "sys_cogthink" "$SYSPROC"; then
-    log_pass "$SYSPROC: sys_cogthink handler found"
-else
-    log_fail "$SYSPROC: sys_cogthink handler missing"
-fi
-
-if grep -q "sys_cogwait" "$SYSPROC"; then
-    log_pass "$SYSPROC: sys_cogwait handler found"
-else
-    log_fail "$SYSPROC: sys_cogwait handler missing"
-fi
-
-if grep -q "sys_coginfer" "$SYSPROC"; then
-    log_pass "$SYSPROC: sys_coginfer handler found"
-else
-    log_fail "$SYSPROC: sys_coginfer handler missing"
-fi
-
-if grep -q "sys_cogfocus" "$SYSPROC"; then
-    log_pass "$SYSPROC: sys_cogfocus handler found"
-else
-    log_fail "$SYSPROC: sys_cogfocus handler missing"
-fi
-
-if grep -q "sys_cogspread" "$SYSPROC"; then
-    log_pass "$SYSPROC: sys_cogspread handler found"
-else
-    log_fail "$SYSPROC: sys_cogspread handler missing"
-fi
-
-if grep -q "sys_cogthink" "$SYSTAB"; then
-    log_pass "$SYSTAB: sys_cogthink registered in systab"
-else
-    log_fail "$SYSTAB: sys_cogthink not registered in systab"
-fi
-
 if grep -q "COGTHINK" "$SYSTAB"; then
     log_pass "$SYSTAB: COGTHINK entry in dispatch table"
 else
     log_fail "$SYSTAB: COGTHINK entry missing from dispatch table"
 fi
 
-if grep -q "syscoginfer" "$KERNEL_PORT/cogvm.c"; then
-    log_pass "cogvm.c: syscoginfer implementation found"
+COGTHINK_COUNT=$(grep -c '\[COGTHINK\]' "$SYSTAB" || true)
+if [ "$COGTHINK_COUNT" -eq 2 ]; then
+    log_pass "$SYSTAB: COGTHINK appears exactly once in systab[] and once in sysctab[]"
 else
-    log_fail "cogvm.c: syscoginfer implementation missing"
+    log_fail "$SYSTAB: Expected 2 [COGTHINK] entries (systab + sysctab), found $COGTHINK_COUNT"
 fi
 
-if grep -q "syscogfocus" "$KERNEL_PORT/cogvm.c"; then
-    log_pass "cogvm.c: syscogfocus implementation found"
+if ! grep -q "sys_cogthink" "$SYSPROC" && ! grep -q "sys_cogthink" "$SYSTAB"; then
+    log_pass "No duplicate sys_cog* wrappers in sysproc.c or systab.h"
 else
-    log_fail "cogvm.c: syscogfocus implementation missing"
+    log_fail "Duplicate sys_cog* wrappers still present in sysproc.c or systab.h"
 fi
 
-if grep -q "syscogspread" "$KERNEL_PORT/cogvm.c"; then
-    log_pass "cogvm.c: syscogspread implementation found"
+if grep -q "cogvmthink" "$KERNEL_PORT/cogvm.c"; then
+    log_pass "cogvm.c: cogvmthink implementation found"
 else
-    log_fail "cogvm.c: syscogspread implementation missing"
+    log_fail "cogvm.c: cogvmthink implementation missing"
+fi
+
+if grep -q "cogvminfer" "$KERNEL_PORT/cogvm.c"; then
+    log_pass "cogvm.c: cogvminfer implementation found"
+else
+    log_fail "cogvm.c: cogvminfer implementation missing"
+fi
+
+if grep -q "cogvmfocus" "$KERNEL_PORT/cogvm.c"; then
+    log_pass "cogvm.c: cogvmfocus implementation found"
+else
+    log_fail "cogvm.c: cogvmfocus implementation missing"
+fi
+
+if grep -q "cogvmspread" "$KERNEL_PORT/cogvm.c"; then
+    log_pass "cogvm.c: cogvmspread implementation found"
+else
+    log_fail "cogvm.c: cogvmspread implementation missing"
+fi
+
+if ! grep -q "^struct CogProc " "$KERNEL_PORT/cogvm.c" \
+   && ! grep -q "^struct CogProcExt " "$KERNEL_PORT/cogproc.c" \
+   && ! grep -q "^struct CogMemBlock " "$KERNEL_PORT/cogmem.c" \
+   && ! grep -q "^struct CogAtom" "$KERNEL_PORT/devcog.c"; then
+    log_pass "No duplicate kernel cognitive struct redefinitions outside portdat.h"
+else
+    log_fail "Duplicate kernel cognitive struct redefinitions detected outside portdat.h"
 fi
 
 echo ""

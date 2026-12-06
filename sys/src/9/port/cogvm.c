@@ -21,53 +21,10 @@
 #include	"fns.h"
 #include	"../port/error.h"
 
-/* Cognitive Instruction Set */
-enum {
-	COGnop = 0,	/* No operation */
-	COGcreate,	/* Create atom */
-	COGlink,	/* Link atoms */
-	COGquery,	/* Query AtomSpace */
-	COGinfer,	/* PLN inference */
-	COGfocus,	/* Attention focus */
-	COGspread,	/* Spread activation */
-	COGpattern,	/* Pattern match */
-	COGmine,	/* Pattern mining */
-	COGreason,	/* Symbolic reasoning */
-	COGlearn,	/* Learning operation */
-};
-
-/* Cognitive Instruction */
-typedef struct CogInstr CogInstr;
-struct CogInstr {
-	int	op;		/* Operation code */
-	int	arg1;		/* Argument 1 */
-	int	arg2;		/* Argument 2 */
-	int	arg3;		/* Argument 3 */
-	void	*data;		/* Operation data */
-};
-
-/* Cognitive Program */
-typedef struct CogProgram CogProgram;
-struct CogProgram {
-	CogInstr	*instrs;	/* Instructions */
-	int		ninstr;		/* Number of instructions */
-	int		pc;		/* Program counter */
-	Lock;
-};
-
-/* Cognitive Processor State */
-typedef struct CogProc CogProc;
-struct CogProc {
-	int		cogpid;		/* Cognitive process ID */
-	Proc		*proc;		/* Associated kernel process */
-	CogProgram	*program;	/* Current program */
-	int		*regs;		/* Cognitive registers */
-	int		nregs;		/* Number of registers */
-	short		sti;		/* Process STI budget */
-	short		lti;		/* Process LTI budget */
-	ulong		cycles;		/* Cycles executed */
-	Lock;
-};
+/*
+ * CogInstr, CogProgram, CogProc, and the COG* instruction opcodes are
+ * defined canonically in portdat.h (included via dat.h).
+ */
 
 /* Global Cognitive VM State */
 static struct {
@@ -114,6 +71,7 @@ cogproccreate(Proc *p)
 
 	cp->cogpid = cogvm.nprocs;
 	cp->proc = p;
+	cp->ext = p != nil ? p->cogext : nil;
 	cp->program = nil;
 	cp->nregs = 16;
 	cp->regs = malloc(cp->nregs * sizeof(int));
@@ -125,11 +83,63 @@ cogproccreate(Proc *p)
 	cp->sti = 100;		/* Initial STI */
 	cp->lti = 50;		/* Initial LTI */
 	cp->cycles = 0;
+	cp->pc = 0;
+	cp->code = nil;
+	cp->codelen = 0;
+	cp->stack = nil;
+	cp->sp = 0;
+	cp->stacksize = 0;
+	cp->state = CogIdle;
 
 	cogvm.procs[cogvm.nprocs++] = cp;
 	unlock(&cogvm);
 
 	return cp;
+}
+
+/* Free cognitive VM process */
+void
+cogprocfree(CogProc *cp)
+{
+	int i;
+
+	if(cp == nil)
+		return;
+
+	lock(&cogvm);
+	for(i = 0; i < cogvm.nprocs; i++) {
+		if(cogvm.procs[i] == cp) {
+			cogvm.procs[i] = cogvm.procs[--cogvm.nprocs];
+			cogvm.procs[cogvm.nprocs] = nil;
+			break;
+		}
+	}
+	unlock(&cogvm);
+
+	if(cp->proc != nil && cp->proc->cogproc == cp)
+		cp->proc->cogproc = nil;
+	free(cp->regs);
+	free(cp);
+}
+
+/* Find cognitive VM process associated with a kernel Proc */
+CogProc*
+cogvmfindproc(Proc *p)
+{
+	int i;
+
+	if(p != nil && p->cogproc != nil)
+		return p->cogproc;
+
+	lock(&cogvm);
+	for(i = 0; i < cogvm.nprocs; i++) {
+		if(cogvm.procs[i] != nil && cogvm.procs[i]->proc == p) {
+			unlock(&cogvm);
+			return cogvm.procs[i];
+		}
+	}
+	unlock(&cogvm);
+	return nil;
 }
 
 /* Execute one cognitive instruction */
@@ -195,6 +205,11 @@ cogvmexec(CogProc *cp, CogInstr *instr)
 	case COGlearn:
 		/* Learning operation */
 		/* For full implementation, would update truth values and attention */
+		break;
+
+	case COGhalt:
+		/* Halt cognitive VM execution */
+		cp->state = CogIdle;
 		break;
 
 	default:
@@ -345,31 +360,31 @@ cogintegrate(Proc *p)
 {
 	CogProc *cp;
 
+	if(p == nil)
+		return;
+
 	/* Create cognitive process for kernel process */
 	cp = cogproccreate(p);
 	if(cp == nil)
 		return;
 
 	/* Link back to kernel process */
-	/* This would require extending Proc structure */
-	/* p->cogproc = cp; */
+	p->cogproc = cp;
 }
 
-/* Cognitive system call - Make thinking a system call */
+/* Internal Cognitive VM think helper (invoked by syscogthink in syscog.c) */
 int
-syscogthink(int op, int arg1, int arg2, void *data)
+cogvmthink(int op, int arg1, int arg2, void *data)
 {
 	CogInstr instr;
 	CogProc *cp;
 
-	/* Get current cognitive process */
-	/* NOTE: Requires extending Proc structure with cogproc field */
-	/* For full integration: cp = up->cogproc; */
-	/* For now, use first cognitive process as placeholder */
-	lock(&cogvm);
-	cp = cogvm.nprocs > 0 ? cogvm.procs[0] : nil;
-	unlock(&cogvm);
-	
+	cp = cogvmfindproc(up);
+	if(cp == nil) {
+		lock(&cogvm);
+		cp = cogvm.nprocs > 0 ? cogvm.procs[0] : nil;
+		unlock(&cogvm);
+	}
 	if(cp == nil)
 		return -1;
 
@@ -383,16 +398,13 @@ syscogthink(int op, int arg1, int arg2, void *data)
 	return cogvmexec(cp, &instr);
 }
 
-/* Cognitive wait - Wait for cognitive operation */
+/* Internal Cognitive VM wait helper (invoked by syscogwait in syscog.c) */
 int
-syscogwait(void)
+cogvmwait(void)
 {
 	CogProc *cp;
 
-	/* Get current cognitive process */
-	/* cp = up->cogproc; */
-	cp = nil;  /* Placeholder */
-	
+	cp = cogvmfindproc(up);
 	if(cp == nil)
 		return -1;
 
@@ -401,9 +413,9 @@ syscogwait(void)
 	return 0;
 }
 
-/* Cognitive inference syscall - Perform PLN inference */
+/* Internal Cognitive VM PLN inference helper (invoked by syscoginfer) */
 int
-syscoginfer(int rule, ulong *atoms, int natoms)
+cogvminfer(int rule, ulong *atoms, int natoms)
 {
 	CogAtom *results[MAXINFERATOMS];
 	CogAtom **inputs;
@@ -429,9 +441,9 @@ syscoginfer(int rule, ulong *atoms, int natoms)
 	return nresults;
 }
 
-/* Cognitive focus syscall - Set attentional focus on an atom */
+/* Internal Cognitive VM focus helper (invoked by syscogfocus) */
 int
-syscogfocus(ulong atomid)
+cogvmfocus(ulong atomid)
 {
 	CogAtom *a;
 
@@ -443,9 +455,9 @@ syscogfocus(ulong atomid)
 	return 0;
 }
 
-/* Cognitive spread syscall - Spread activation from an atom */
+/* Internal Cognitive VM spread helper (invoked by syscogspread) */
 int
-syscogspread(ulong atomid, short amount)
+cogvmspread(ulong atomid, short amount)
 {
 	CogAtom *a;
 

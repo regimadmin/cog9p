@@ -23,21 +23,9 @@
 #include	"fns.h"
 #include	"../port/error.h"
 
-/* Cognitive Atom - Fundamental unit of knowledge in kernel */
-typedef struct CogAtom CogAtom;
-struct CogAtom
-{
-	ulong	id;		/* Unique atom ID */
-	int	type;		/* Atom type (node/link) */
-	char	name[256];	/* Atom name */
-	CogAtom	**outgoing;	/* Outgoing atoms (for links) */
-	int	noutgoing;	/* Number of outgoing atoms */
-	float	tvstrength;	/* Truth value strength */
-	float	tvconf;		/* Truth value confidence */
-	short	sti;		/* Short-term importance */
-	short	lti;		/* Long-term importance */
-	Lock;
-};
+/*
+ * CogAtom is defined canonically in portdat.h (included via dat.h).
+ */
 
 /* Kernel AtomSpace - Global hypergraph knowledge base */
 typedef struct KernelAtomSpace KernelAtomSpace;
@@ -124,7 +112,7 @@ static char Ebadcmd[] = "bad cognitive command";
 
 /* Initialize kernel AtomSpace */
 static void
-cogatomspaceinit(void)
+devcogasinit(void)
 {
 	KernelAtomSpace *as;
 
@@ -167,6 +155,9 @@ cogatomcreate(int type, char *name)
 	atom->tvconf = 0.5;
 	atom->sti = 0;
 	atom->lti = 0;
+	atom->vlti = 0;
+	atom->refcount = 1;
+	atom->hash = nil;
 
 	as->atoms[as->natoms++] = atom;
 	qunlock(as);
@@ -195,7 +186,7 @@ cogatomfind(ulong id)
 
 /* PLN deduction at kernel level */
 static void
-cogplndeduction(CogAtom *ab, CogAtom *bc, float *strength, float *conf)
+devcogplndeduction(CogAtom *ab, CogAtom *bc, float *strength, float *conf)
 {
 	*strength = ab->tvstrength * bc->tvstrength;
 	*conf = ab->tvconf * bc->tvconf;
@@ -204,7 +195,7 @@ cogplndeduction(CogAtom *ab, CogAtom *bc, float *strength, float *conf)
 
 /* ECAN attention update */
 static void
-cogecanupdate(void)
+devcogecanupdate(void)
 {
 	KernelAtomSpace *as;
 	int i;
@@ -235,7 +226,7 @@ cogvmcycle(void)
 static void
 coginit(void)
 {
-	cogatomspaceinit();
+	devcogasinit();
 	cogkernel.vmstate.running = 1;
 	cogkernel.vmstate.cycles = 0;
 	cogkernel.vmstate.inferences = 0;
@@ -406,7 +397,7 @@ cogwrite(Chan *c, void *va, long n, vlong)
 			bc = cogatomfind(atoi(cb->f[2]));
 			if(ab == nil || bc == nil)
 				error("atoms not found");
-			cogplndeduction(ab, bc, &strength, &conf);
+			devcogplndeduction(ab, bc, &strength, &conf);
 			cogvmcycle();
 		}
 		else
@@ -425,7 +416,7 @@ cogwrite(Chan *c, void *va, long n, vlong)
 		cmd = cb->f[0];
 		
 		if(strcmp(cmd, "update") == 0) {
-			cogecanupdate();
+			devcogecanupdate();
 			cogvmcycle();
 		}
 		else if(strcmp(cmd, "allocate") == 0) {
