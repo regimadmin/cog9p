@@ -10,8 +10,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # ── Portable C cognitive library ─────────────────────────────────────────────
 add_library(plan9cog STATIC
     src/atomspace.c
+    src/value.c
     src/pln.c
     src/plan9cog.c
+    src/plan9node.c
     src/bootstralisp.c
 )
 target_include_directories(plan9cog PUBLIC
@@ -55,6 +57,7 @@ endmacro()
 add_c_test(unit test_atomspace)
 add_c_test(unit test_pln)
 add_c_test(unit test_bootstralisp)
+add_c_test(unit test_values_and_plan9node)
 add_c_test(unit test_atomspace_comprehensive)
 add_c_test(unit test_pln_comprehensive)
 add_c_test(unit test_edge_cases)

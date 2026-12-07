@@ -123,13 +123,85 @@ truth_value_t *pln_not(const truth_value_t *a)
 truth_value_t *pln_forward_inference(const atom_t *implication,
                                      const atom_t *premise)
 {
-    const truth_value_t *tv_imp;
-    const truth_value_t *tv_pre;
+    truth_value_t tv_imp, tv_pre;
     if (!implication || !premise) return NULL;
-    tv_imp = implication->tv;
-    tv_pre = premise->tv;
-    if (!tv_imp || !tv_pre) return NULL;
-    return pln_deduction(tv_imp, tv_pre);
+    if (atom_get_truth_value(implication, &tv_imp.strength, &tv_imp.confidence) != 0)
+        return NULL;
+    if (atom_get_truth_value(premise, &tv_pre.strength, &tv_pre.confidence) != 0)
+        return NULL;
+    return pln_deduction(&tv_imp, &tv_pre);
+}
+
+/* ── Phase 2 Value-native PLN formulas (FloatValue / BoolValue) ─── */
+
+static cog_value_t *tv_to_float_value_and_free(truth_value_t *tv)
+{
+    cog_value_t *fv;
+    if (!tv) return NULL;
+    fv = cog_float_value_pair(tv->strength, tv->confidence);
+    tv_free(tv);
+    return fv;
+}
+
+cog_value_t *pln_val_deduction(const cog_value_t *ab, const cog_value_t *a)
+{
+    truth_value_t tab, ta;
+    if (cog_value_as_tv_pair(ab, &tab.strength, &tab.confidence) != 0) return NULL;
+    if (cog_value_as_tv_pair(a,  &ta.strength,  &ta.confidence)  != 0) return NULL;
+    return tv_to_float_value_and_free(pln_deduction(&tab, &ta));
+}
+
+cog_value_t *pln_val_induction(const cog_value_t *ab, const cog_value_t *ac)
+{
+    truth_value_t tab, tac;
+    if (cog_value_as_tv_pair(ab, &tab.strength, &tab.confidence) != 0) return NULL;
+    if (cog_value_as_tv_pair(ac, &tac.strength, &tac.confidence) != 0) return NULL;
+    return tv_to_float_value_and_free(pln_induction(&tab, &tac));
+}
+
+cog_value_t *pln_val_abduction(const cog_value_t *ac, const cog_value_t *bc)
+{
+    truth_value_t tac, tbc;
+    if (cog_value_as_tv_pair(ac, &tac.strength, &tac.confidence) != 0) return NULL;
+    if (cog_value_as_tv_pair(bc, &tbc.strength, &tbc.confidence) != 0) return NULL;
+    return tv_to_float_value_and_free(pln_abduction(&tac, &tbc));
+}
+
+cog_value_t *pln_val_revision(const cog_value_t *a, const cog_value_t *b)
+{
+    truth_value_t ta, tb;
+    if (cog_value_as_tv_pair(a, &ta.strength, &ta.confidence) != 0) return NULL;
+    if (cog_value_as_tv_pair(b, &tb.strength, &tb.confidence) != 0) return NULL;
+    return tv_to_float_value_and_free(pln_revision(&ta, &tb));
+}
+
+cog_value_t *pln_val_and(const cog_value_t *a, const cog_value_t *b)
+{
+    truth_value_t ta, tb;
+    if (cog_value_as_tv_pair(a, &ta.strength, &ta.confidence) != 0) return NULL;
+    if (cog_value_as_tv_pair(b, &tb.strength, &tb.confidence) != 0) return NULL;
+    return tv_to_float_value_and_free(pln_and(&ta, &tb));
+}
+
+cog_value_t *pln_val_or(const cog_value_t *a, const cog_value_t *b)
+{
+    truth_value_t ta, tb;
+    if (cog_value_as_tv_pair(a, &ta.strength, &ta.confidence) != 0) return NULL;
+    if (cog_value_as_tv_pair(b, &tb.strength, &tb.confidence) != 0) return NULL;
+    return tv_to_float_value_and_free(pln_or(&ta, &tb));
+}
+
+cog_value_t *pln_val_not(const cog_value_t *a)
+{
+    truth_value_t ta;
+    if (cog_value_as_tv_pair(a, &ta.strength, &ta.confidence) != 0) return NULL;
+    return tv_to_float_value_and_free(pln_not(&ta));
+}
+
+cog_value_t *pln_val_forward_inference(const atom_t *implication,
+                                       const atom_t *premise)
+{
+    return tv_to_float_value_and_free(pln_forward_inference(implication, premise));
 }
 
 /* ── Engine lifecycle ───────────────────────────────────────────── */

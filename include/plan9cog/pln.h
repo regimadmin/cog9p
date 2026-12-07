@@ -78,6 +78,23 @@ truth_value_t *pln_not(const truth_value_t *a);
 truth_value_t *pln_forward_inference(const atom_t *implication,
                                      const atom_t *premise);
 
+/* ── Phase 2 Value-native PLN formulas (FloatValue / BoolValue) ─── */
+
+cog_value_t *pln_val_deduction(const cog_value_t *ab, const cog_value_t *a);
+cog_value_t *pln_val_induction(const cog_value_t *ab, const cog_value_t *ac);
+cog_value_t *pln_val_abduction(const cog_value_t *ac, const cog_value_t *bc);
+cog_value_t *pln_val_revision(const cog_value_t *a, const cog_value_t *b);
+cog_value_t *pln_val_and(const cog_value_t *a, const cog_value_t *b);
+cog_value_t *pln_val_or(const cog_value_t *a, const cog_value_t *b);
+cog_value_t *pln_val_not(const cog_value_t *a);
+
+/*
+ * Value-native forward modus ponens reading COG_KEY_TRUTH_VALUE FloatValue
+ * (with fallback to legacy atom->tv). Returns a heap-allocated FloatValue(s, c).
+ */
+cog_value_t *pln_val_forward_inference(const atom_t *implication,
+                                       const atom_t *premise);
+
 /* ── Engine lifecycle ───────────────────────────────────────────── */
 pln_engine_t *pln_engine_create(atomspace_t *as);
 void          pln_engine_free(pln_engine_t *engine);
