@@ -9,6 +9,7 @@
 
 #include <plan9cog/atomspace.h>
 #include <plan9cog/pln.h>
+#include <plan9cog/plan9node.h>
 
 #ifdef __cplusplus
 extern "C" {

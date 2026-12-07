@@ -44,8 +44,17 @@ int plan9cog_shutdown(void)
 char *plan9cog_execute_atomese(const char *atomese)
 {
     char *result;
+    cog_value_t *ctrl;
     static const char *default_stv = "(stv 1.0 1.0)";
     if (!atomese) return NULL;
+    if (s_as) {
+        ctrl = plan9_eval_control_expr(s_as, atomese);
+        if (ctrl) {
+            result = cog_value_to_string(ctrl);
+            cog_value_free(ctrl);
+            return result;
+        }
+    }
     result = (char *)malloc(strlen(default_stv) + 1);
     if (!result) return NULL;
     strcpy(result, default_stv);

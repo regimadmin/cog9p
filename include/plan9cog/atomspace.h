@@ -9,6 +9,7 @@
 #define PLAN9COG_ATOMSPACE_H
 
 #include <stddef.h>
+#include <plan9cog/value.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -25,7 +26,10 @@ typedef enum atom_type {
     SIMILARITY_LINK = 7,
     IMPLICATION_LINK= 8,
     LIST_LINK       = 9,
-    EXECUTION_LINK  = 10
+    EXECUTION_LINK  = 10,
+    PLAN9_NODE      = 11,
+    TRIGGER_LINK    = 12,
+    DELETE_LINK     = 13
 } atom_type_t;
 
 /* ── Truth value ────────────────────────────────────────────────── */
@@ -41,15 +45,24 @@ typedef struct attention_value {
     short vlti;  /* very-long-term importance */
 } attention_value_t;
 
+/* ── Keyed Value slot (PredicateNode key -> cog_value_t*) ───────── */
+typedef struct cog_value_entry {
+    char        *key;
+    cog_value_t *value;
+} cog_value_entry_t;
+
 /* ── Atom ───────────────────────────────────────────────────────── */
 typedef struct atom {
     int               type;
     char             *name;
     struct atom     **outgoing_set;
     int               outgoing_set_size;
-    truth_value_t    *tv;
+    truth_value_t    *tv;          /* Legacy compat shim; synced with COG_KEY_TRUTH_VALUE */
     attention_value_t av;
     unsigned long     id;
+    cog_value_entry_t *values;     /* Keyed Value table (Phase 1-2 OpenCog Value model) */
+    int                nvalues;
+    int                val_cap;
 } atom_t;
 
 /* ── AtomSpace ──────────────────────────────────────────────────── */
@@ -89,6 +102,9 @@ int  atomspace_add(atomspace_t *as, atom_t *a);
 /* Find atom by id; returns NULL if not found */
 atom_t *atomspace_find(atomspace_t *as, unsigned long id);
 
+/* Find first node matching type and name; returns NULL if not found */
+atom_t *atomspace_find_node(atomspace_t *as, int type, const char *name);
+
 /* Remove atom by id; returns 0 on success, -1 if not found */
 int atomspace_remove(atomspace_t *as, unsigned long id);
 
@@ -103,6 +119,24 @@ int atomspace_size(const atomspace_t *as);
 /* ── Truth value helpers ────────────────────────────────────────── */
 truth_value_t *tv_create(double strength, double confidence);
 void           tv_free(truth_value_t *tv);
+
+/* ── Keyed Value API (Phase 1-2 TruthValue -> Value migration) ──── */
+
+/* Attach val under PredicateNode key (transfers ownership of val; replaces existing) */
+int atom_set_value(atom_t *a, const char *key, cog_value_t *val);
+
+/* Borrow Value attached under key, or NULL if absent */
+const cog_value_t *atom_get_value(const atom_t *a, const char *key);
+
+/* Remove Value attached under key; returns 0 on success, -1 if not found */
+int atom_remove_value(atom_t *a, const char *key);
+
+/* List attached Value keys (returns total number of keys on atom) */
+int atom_list_value_keys(const atom_t *a, const char **keys_out, int max_keys);
+
+/* Set/get [strength, confidence] via FloatValue under COG_KEY_TRUTH_VALUE (syncs a->tv) */
+int atom_set_truth_value(atom_t *a, double strength, double confidence);
+int atom_get_truth_value(const atom_t *a, double *strength_out, double *confidence_out);
 
 #ifdef __cplusplus
 }

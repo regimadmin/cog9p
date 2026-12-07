@@ -3,6 +3,7 @@
  */
 
 #include <plan9cog/atomspace.h>
+#include <plan9cog/oscompat.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -35,7 +36,7 @@ static atom_t *atom_alloc(int type, const char *name)
     a->type = type;
     a->id   = s_next_id++;
     if (name && *name) {
-        a->name = strdup(name);
+        a->name = cog_strdup(name);
         if (!a->name) { free(a); return NULL; }
     }
     return a;
@@ -79,6 +80,20 @@ atom_t *atom_create_link_typed(int type, int count, atom_t **targets)
     return a;
 }
 
+static void atom_free_values(atom_t *a)
+{
+    int i;
+    if (!a || !a->values) return;
+    for (i = 0; i < a->nvalues; i++) {
+        free(a->values[i].key);
+        cog_value_free(a->values[i].value);
+    }
+    free(a->values);
+    a->values  = NULL;
+    a->nvalues = 0;
+    a->val_cap = 0;
+}
+
 void atom_free(atom_t *a)
 {
     int i;
@@ -88,6 +103,7 @@ void atom_free(atom_t *a)
         atom_free(a->outgoing_set[i]);
     free(a->outgoing_set);
     free(a->name);
+    atom_free_values(a);
     tv_free(a->tv);
     free(a);
 }
@@ -97,8 +113,130 @@ void atom_free_shallow(atom_t *a)
     if (!a) return;
     free(a->outgoing_set);
     free(a->name);
+    atom_free_values(a);
     tv_free(a->tv);
     free(a);
+}
+
+/* ── Keyed Value API (Phase 1-2 OpenCog Value model) ────────────── */
+
+int atom_set_value(atom_t *a, const char *key, cog_value_t *val)
+{
+    int i;
+    double s, c;
+    if (!a || !key || !*key || !val) {
+        cog_value_free(val);
+        return -1;
+    }
+
+    for (i = 0; i < a->nvalues; i++) {
+        if (strcmp(a->values[i].key, key) == 0) {
+            cog_value_free(a->values[i].value);
+            a->values[i].value = val;
+            goto sync_tv;
+        }
+    }
+
+    if (a->nvalues >= a->val_cap) {
+        int ncap = a->val_cap ? a->val_cap * 2 : 4;
+        cog_value_entry_t *tmp = (cog_value_entry_t *)realloc(
+            a->values, (size_t)ncap * sizeof(cog_value_entry_t));
+        if (!tmp) {
+            cog_value_free(val);
+            return -1;
+        }
+        a->values  = tmp;
+        a->val_cap = ncap;
+    }
+
+    a->values[a->nvalues].key = cog_strdup(key);
+    if (!a->values[a->nvalues].key) {
+        cog_value_free(val);
+        return -1;
+    }
+    a->values[a->nvalues].value = val;
+    a->nvalues++;
+
+sync_tv:
+    /* Keep legacy a->tv synchronized whenever COG_KEY_TRUTH_VALUE is updated */
+    if (strcmp(key, COG_KEY_TRUTH_VALUE) == 0 &&
+        cog_value_as_tv_pair(val, &s, &c) == 0) {
+        if (!a->tv) {
+            a->tv = tv_create(s, c);
+        } else {
+            a->tv->strength   = s;
+            a->tv->confidence = c;
+        }
+    }
+    return 0;
+}
+
+const cog_value_t *atom_get_value(const atom_t *a, const char *key)
+{
+    int i;
+    if (!a || !key) return NULL;
+    for (i = 0; i < a->nvalues; i++) {
+        if (strcmp(a->values[i].key, key) == 0)
+            return a->values[i].value;
+    }
+    return NULL;
+}
+
+int atom_remove_value(atom_t *a, const char *key)
+{
+    int i;
+    if (!a || !key) return -1;
+    for (i = 0; i < a->nvalues; i++) {
+        if (strcmp(a->values[i].key, key) == 0) {
+            free(a->values[i].key);
+            cog_value_free(a->values[i].value);
+            a->values[i] = a->values[a->nvalues - 1];
+            a->nvalues--;
+            if (strcmp(key, COG_KEY_TRUTH_VALUE) == 0) {
+                tv_free(a->tv);
+                a->tv = NULL;
+            }
+            return 0;
+        }
+    }
+    return -1;
+}
+
+int atom_list_value_keys(const atom_t *a, const char **keys_out, int max_keys)
+{
+    int i, n;
+    if (!a) return 0;
+    if (keys_out && max_keys > 0) {
+        n = a->nvalues < max_keys ? a->nvalues : max_keys;
+        for (i = 0; i < n; i++)
+            keys_out[i] = a->values[i].key;
+    }
+    return a->nvalues;
+}
+
+int atom_set_truth_value(atom_t *a, double strength, double confidence)
+{
+    cog_value_t *fv;
+    if (!a) return -1;
+    fv = cog_float_value_pair(strength, confidence);
+    if (!fv) return -1;
+    return atom_set_value(a, COG_KEY_TRUTH_VALUE, fv);
+}
+
+int atom_get_truth_value(const atom_t *a, double *strength_out, double *confidence_out)
+{
+    const cog_value_t *v;
+    if (!a) return -1;
+    v = atom_get_value(a, COG_KEY_TRUTH_VALUE);
+    if (v && cog_value_as_tv_pair(v, strength_out, confidence_out) == 0)
+        return 0;
+    /* Fallback for legacy callers that mutated a->tv directly */
+    if (a->tv) {
+        if (strength_out)   *strength_out   = a->tv->strength;
+        if (confidence_out) *confidence_out = a->tv->confidence;
+        return 0;
+    }
+    return -1;
 }
 
 /* ── AtomSpace lifecycle ─────────────────────────────────────────── */
@@ -148,6 +286,18 @@ atom_t *atomspace_find(atomspace_t *as, unsigned long id)
     for (i = 0; i < as->natoms; i++)
         if (as->atoms[i] && as->atoms[i]->id == id)
             return as->atoms[i];
+    return NULL;
+}
+
+atom_t *atomspace_find_node(atomspace_t *as, int type, const char *name)
+{
+    int i;
+    if (!as || !name) return NULL;
+    for (i = 0; i < as->natoms; i++) {
+        atom_t *a = as->atoms[i];
+        if (a && a->type == type && a->name && strcmp(a->name, name) == 0)
+            return a;
+    }
     return NULL;
 }
 
