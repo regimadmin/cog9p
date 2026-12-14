@@ -261,27 +261,32 @@ Shared intelligence across all processes.
 ### Completed
 
 - ✅ Device driver `devcog.c` - Cognitive device interface
-- ✅ Cognitive VM `cogvm.c` - Instruction execution engine
+- ✅ Extended cognitive devices `devcoginf.c`, `devcogproc.c`, `devcogure.c`, `cogtensor.c`, and kernel test harness `cogtest.c`
+- ✅ Kernel Cognitive VM `sys/src/9/port/cogvm.c` - Process table, quantum execution, and attention scheduler skeleton
+- ✅ Portable ISO C99 Cognitive VM `src/cogvm.c` (`include/plan9cog/cogvm.h`, `tests/unit/test_cogvm.c`) - Executable 12-opcode instruction set backed by AtomSpace/PLN/ECAN, priority scheduling, STI decay, and fork/merge
 - ✅ Process extensions `cogproc.c` - Cognitive process management
 - ✅ Memory management `cogmem.c` - Attention-based allocation
-- ✅ Kernel AtomSpace - Global knowledge representation
-- ✅ Basic PLN inference at kernel level
+- ✅ Kernel syscall/struct/symbol reconciliation (`portdat.h` `CogProcExt *cogext` / `CogProc *cogproc`, deduplicated `systab.h` `[COGTHINK]`–`[COGSPREAD]`, canonical `portfns.h`, `syscog.c`, `sysproc.c` — landed in `3847cc5`)
+- ✅ Portable ISO C99 cognitive library (`src/atomspace.c`, `src/pln.c`, `src/plan9cog.c`, `src/bootstralisp.c`, `src/cogvm.c`)
+- ✅ Kernel AtomSpace & basic PLN inference
 - ✅ ECAN attention allocation
 - ✅ Cognitive statistics and monitoring
 
 ### Integration Points
 
-To fully integrate with the kernel, these changes needed:
+Kernel integration status as of `main`:
 
-1. **Modify `portdat.h`:**
+1. **Completed (`3847cc5`) — `portdat.h`, `portfns.h`, `systab.h`, `syscog.c`, `sysproc.c`:**
+   `struct Proc` now carries `CogProcExt *cogext` and `CogProc *cogproc`, duplicate `[COGTHINK]`–`[COGSPREAD]` dispatch entries in `systab.h` have been removed, and `syscog*` signatures are unified across `portfns.h`, `syscog.c`, and `cogvm.c`.
 ```c
 struct Proc {
     // ... existing fields ...
     CogProcExt *cogext;    // Cognitive extension
+    CogProc    *cogproc;   // Cognitive VM process handle
 };
 ```
 
-2. **Modify scheduler in `proc.c`:**
+2. **Remaining — Modify scheduler in `proc.c`:**
 ```c
 void sched(void) {
     // ... existing code ...
@@ -294,7 +299,7 @@ void sched(void) {
 }
 ```
 
-3. **Add to device table in `dev.c`:**
+3. **Remaining — Add to device table in `dev.c` (and wire kernel `cogvm.c` opcodes directly to `devcog.c`):**
 ```c
 extern Dev cogdevtab;
 
@@ -304,13 +309,17 @@ Dev *devtab[] = {
 };
 ```
 
-4. **Add system calls in `syscall.c`:**
+4. **Completed (`3847cc5`) — Syscall table in `systab.h` / `syscog.c`:**
 ```c
-{"cogthink", syscogthink},
-{"cogwait", syscogwait},
-{"coginfer", syscoginfer},
-// ... more cognitive syscalls ...
+[COGTHINK]  syscogthink,
+[COGWAIT]   syscogwait,
+[COGINFER]  syscoginfer,
+[COGFOCUS]  syscogfocus,
+[COGSPREAD] syscogspread,
 ```
+
+5. **In progress — Value migration & standalone 9P2000 `Plan9Node` (`opencog/cogserver#71`–`#76`, `#3145`–`#3165`):**
+   Tracked in PR #1 (`feat/value-migration-plan9node-c99`) for byte-identical parity with `cog9fern/libplan9cog`, followed by live 9P2000/Styx transport wiring for `NinePListener`.
 
 ## Usage Examples
 
