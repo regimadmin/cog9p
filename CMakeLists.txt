@@ -22,6 +22,9 @@ target_include_directories(plan9cog PUBLIC
 if(NOT MSVC)
     target_link_libraries(plan9cog PUBLIC m)
 endif()
+target_sources(plan9cog PRIVATE
+    src/cogtensor.c
+)
 
 # ── C++ header-only library ───────────────────────────────────────────────────
 add_library(cog INTERFACE)
@@ -65,6 +68,9 @@ add_c_test(api test_plan9cog_api)
 
 # ── Integration tests (Phase 2E: Full Validation) ─────────────────────────────
 add_c_test(integration test_integration)
+
+# ── Tensor logic unit tests ───────────────────────────────────────────────────
+add_c_test(unit test_cogtensor)
 
 # ── C++ header-only test (legacy) ─────────────────────────────────────────────
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/test/test_all.cpp)
