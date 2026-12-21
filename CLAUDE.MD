@@ -10,7 +10,12 @@
 ## Quick Start
 
 ```bash
+# Build and run the portable ISO C99 library & unit/integration tests
+cmake -B build && cmake --build build && ctest --test-dir build --output-on-failure
+
 # Run integration tests
+./run_tests.sh
+./test-cognitive-build.sh
 ./test-plan9cog.sh
 
 # Or with Plan 9 rc shell
@@ -21,13 +26,28 @@ rc test-plan9cog.rc
 
 ```
 cogplan9/
+├── CMakeLists.txt             # Portable ISO C99/C++11 build & CTest suite
+├── include/plan9cog/          # Portable C99 cognitive library headers
+│   ├── atomspace.h            # Hypergraph AtomSpace API
+│   ├── pln.h                  # Probabilistic Logic Networks API
+│   ├── plan9cog.h             # Umbrella cognitive API
+│   ├── bootstralisp.h         # BootstraLisp Laws-of-Form / S-expr VM
+│   └── cogtensor.h            # Portable Cognitive Tensor Logic + Q8_0 codec
+├── src/                       # Portable ISO C99 implementations
+├── tests/                     # Portable unit, API, and integration tests
 ├── sys/
 │   ├── src/
 │   │   ├── 9/port/           # Kernel modules (cognitive kernel)
 │   │   │   ├── devcog.c      # Cognitive device driver (#Σ/)
+│   │   │   ├── devcoginf.c   # Inference debugging device
+│   │   │   ├── devcogproc.c  # Cognitive process device
+│   │   │   ├── devcogure.c   # URE rule engine device
 │   │   │   ├── cogvm.c       # Cognitive Virtual Machine
 │   │   │   ├── cogproc.c     # Cognitive process extensions
-│   │   │   └── cogmem.c      # Cognitive memory management
+│   │   │   ├── cogmem.c      # Cognitive memory management
+│   │   │   ├── cogtensor.c   # Kernel tensor logic engine
+│   │   │   ├── syscog.c      # Cognitive system calls (90-94)
+│   │   │   └── cogtest.c     # Kernel cognitive unit tests
 │   │   ├── libatomspace/     # Hypergraph knowledge library
 │   │   ├── libpln/           # Probabilistic Logic Networks
 │   │   ├── libplan9cog/      # System integration library
@@ -35,10 +55,12 @@ cogplan9/
 │   │       ├── cogctl/       # Cognitive control CLI
 │   │       ├── cogfs/        # Cognitive file server
 │   │       ├── cogdemo/      # Demo application
-│   │       └── cogkernel/    # Kernel demo program
+│   │       ├── cogkernel/    # Kernel demo program
+│   │       └── temporalfs/   # 9P temporal reasoning file server
 │   └── include/
 │       ├── plan9cog.h        # Main cognitive header
 │       └── plan9cog/         # Cognitive subsystem headers
+├── .github/agents/           # Cognitive agent specifications (*.agent.md / *.md)
 ├── .github/workflows/ci.yml  # CI/CD pipeline
 ├── .devcontainer/            # Dev container configuration
 └── Documentation files (*.md)
@@ -47,6 +69,11 @@ cogplan9/
 ## Build Commands
 
 ```bash
+# Portable ISO C99 build + CTest (Linux / macOS / Windows)
+cmake -B build -DCMAKE_C_FLAGS="-std=c99 -Wall -Wextra -Werror"
+cmake --build build
+ctest --test-dir build --output-on-failure
+
 # Build a library (example: libatomspace)
 cd sys/src/libatomspace && mk install
 
@@ -69,8 +96,9 @@ done
 - All processes share knowledge automatically
 
 ### 2. Cognitive VM (cogvm.c)
-11 cognitive instructions:
-- `COGcreate` - Create atom in kernel
+12 cognitive instructions (defined canonically in `sys/src/9/port/portdat.h`):
+- `COGnop` - No operation
+- `COGcreate` - Create atom in AtomSpace
 - `COGlink` - Link atoms together
 - `COGquery` - Query AtomSpace
 - `COGinfer` - Perform PLN inference
@@ -80,6 +108,7 @@ done
 - `COGmine` - Mine patterns
 - `COGreason` - Symbolic reasoning
 - `COGlearn` - Learning operation
+- `COGhalt` - Halt cognitive VM execution
 
 ### 3. Cognitive Device (#Σ/)
 ```
@@ -194,16 +223,15 @@ struct AttentionValue {
 ### Next Phase: System Calls & Validation
 
 - **Phase 2D: System Calls** (COMPLETE)
-  - sys.h: Added COGTHINK=90, COGWAIT=91, COGINFER=92, COGFOCUS=93, COGSPREAD=94 syscall numbers
-  - cogvm.c: Implemented syscoginfer, syscogfocus, syscogspread kernel helpers
-  - sysproc.c: Added sys_cogthink, sys_cogwait, sys_coginfer, sys_cogfocus, sys_cogspread handlers
-  - systab.h: Registered all 5 cognitive syscalls in dispatch table and name table
-  - test-cognitive-build.sh: Build validation script (76 tests, all passing)
-- **Phase 2D: System Calls** (COMPLETE)
-  - syscog.c: Cognitive system call implementations
-  - systab.h: Registered COGTHINK, COGWAIT, COGINFER, COGFOCUS, COGSPREAD
-  - sys.h: Added cognitive syscall numbers (90-94)
-  - portfns.h: Updated syscall function declarations
+  - `sys/src/9/port/syscog.c` & `sysproc.c`: Canonical `syscogthink`/`syscogwait`/`syscoginfer`/`syscogfocus`/`syscogspread` handlers wired to `cogvmthink`/`cogvmwait`/`cogvminfer`/`cogvmfocus`/`cogvmspread` (reconciled in `3847cc5`)
+  - `sys/src/9/port/systab.h`, `sys/include/syscall.h`, `sys/src/libc/9syscall/sys.h`: Deduplicated `COGTHINK=90`..`COGSPREAD=94` registrations
+  - `sys/src/9/port/portfns.h`: Canonical cognitive syscall and kernel helper declarations
+  - `test-cognitive-build.sh`: Kernel build validation script (119 checks passing)
+
+### Portable ISO C99 Library Parity (IN PROGRESS)
+- `src/bootstralisp.c` + `tests/unit/test_bootstralisp.c`: Portable ISO C99 Laws-of-Form / BootstraLisp VM (landed in `734b6f4`)
+- `src/cogtensor.c` + `tests/unit/test_cogtensor.c`: Portable ISO C99 Cognitive Tensor Logic engine (8 einsum patterns, softmax, 1D/2D scaled dot-product attention, differentiable PLN tensor rules, Q8_0 block codec, deterministic symbol embeddings, and AtomSpace TV/STI bridge)
+- Active PR tracks: Phase 1–2 `TruthValue`→`Value` migration + standalone `Plan9Node` (`#1`) and portable ISO C99 CogVM (`#2`)
 
 ### Sprint 5: Temporal Reasoning (COMPLETE)
 - **temporalfs** (COMPLETE)
@@ -251,10 +279,20 @@ See `KERNEL_INTEGRATION_GUIDE.md` for detailed implementation steps.
 ## Testing
 
 ```bash
+# Run portable CMake/CTest unit, API, and integration tests
+cmake -B build && cmake --build build && ctest --test-dir build --output-on-failure
+
+# Run Valgrind 0-leak check on a portable C test binary
+valgrind --leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=all \
+  ./build/tests/unit/test_cogtensor
+
 # Run all integration tests
+./run_tests.sh
+./test-cognitive-build.sh
 ./test-plan9cog.sh
 
 # Tests include:
+# - Strict ISO C99 unit/API/integration tests (CTest)
 # - File structure validation
 # - Header presence check
 # - mkfile validation
