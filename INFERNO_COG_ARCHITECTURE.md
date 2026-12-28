@@ -268,12 +268,23 @@ Shared intelligence across all processes.
 - ✅ Basic PLN inference at kernel level
 - ✅ ECAN attention allocation
 - ✅ Cognitive statistics and monitoring
+- ✅ Canonical `portfns.h` AtomSpace/PLN/ECAN entry points exported by `devcog.c`
+- ✅ Cognitive scheduler, `#Σ` device registration, and cognitive syscall table integration
 
-### Integration Points
+### Remaining Integration Points
 
-To fully integrate with the kernel, these changes needed:
+The base kernel integration is present. The following work remains to make
+every CogVM instruction perform a complete kernel operation:
 
-1. **Modify `portdat.h`:**
+1. **Complete CogVM opcode wiring:**
+
+`cogvm.c` currently dispatches all cognitive opcodes, but several cases still
+stop at accounting or placeholder behavior. Wire `COGcreate`, `COGlink`,
+`COGquery`, `COGinfer`, `COGfocus`, and `COGspread` to the canonical interfaces
+declared in `portfns.h` (`cogcreate`, `cogfind`, `cogplndeduction`, and
+`cogecanupdate`) while preserving process locking and error propagation.
+
+2. **Modify `portdat.h` (only if a new opcode result needs storage):**
 ```c
 struct Proc {
     // ... existing fields ...
@@ -281,7 +292,7 @@ struct Proc {
 };
 ```
 
-2. **Modify scheduler in `proc.c`:**
+3. **Modify scheduler in `proc.c` (follow-up tuning):**
 ```c
 void sched(void) {
     // ... existing code ...
@@ -294,7 +305,7 @@ void sched(void) {
 }
 ```
 
-3. **Add to device table in `dev.c`:**
+4. **Add to device table in `dev.c` (already landed; retain as a regression check):**
 ```c
 extern Dev cogdevtab;
 
@@ -304,7 +315,7 @@ Dev *devtab[] = {
 };
 ```
 
-4. **Add system calls in `syscall.c`:**
+5. **Add system calls in `syscall.c` (already landed; retain as a regression check):**
 ```c
 {"cogthink", syscogthink},
 {"cogwait", syscogwait},

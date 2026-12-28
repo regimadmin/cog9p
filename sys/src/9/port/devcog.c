@@ -214,6 +214,40 @@ devcogecanupdate(void)
 	qunlock(as);
 }
 
+/*
+ * Public kernel interfaces declared in portfns.h.
+ * Keep device-command helpers private while exposing the canonical names
+ * used by CogVM, cogtest, and the syscall layer.
+ */
+CogAtom*
+cogcreate(int type, char *name)
+{
+	return cogatomcreate(type, name);
+}
+
+CogAtom*
+cogfind(ulong id)
+{
+	return cogatomfind(id);
+}
+
+float
+cogplndeduction(CogAtom *ab, CogAtom *bc)
+{
+	float strength;
+	float conf;
+
+	devcogplndeduction(ab, bc, &strength, &conf);
+	USED(conf);
+	return strength;
+}
+
+void
+cogecanupdate(void)
+{
+	devcogecanupdate();
+}
+
 /* Cognitive VM cycle */
 static void
 cogvmcycle(void)
